@@ -1,7 +1,6 @@
 import { Devvit, ModMailService, ModMailTrigger, ConversationData, ModMailConversationState } from "@devvit/public-api";
 import { ModMail, User } from "@devvit/protos";
 import {AppSetting, DenialType, DenialAction, } from "./settings.js";
-import { SettingsValues } from "@devvit/protos/community.js";
 
 
 Devvit.configure({
@@ -89,16 +88,17 @@ async function approveCheck (convo: ConversationData, context: Devvit.Context, s
         [settings[AppSetting.NumGoodSubs] as number,
          settings[AppSetting.NumBadSubs] as number];
 
-    switch (dType) {
-        case DenialType.Off:
+    console.log(`Denial type: ${dType}, Good sub score needed: ${scoreCheck[0]}, Bad sub score needed: ${scoreCheck[1]}`);
+    
+    if (dType === DenialType.Off) {
             if (score[0] >= scoreCheck[0]) {
                 await context.reddit.modMail.approveConversation(convo.id || "");
                 console.log(`Approved join request for convo ${convo.id} based on good subreddit activity.`);
             } else {
                 console.log(`Did not approve join request for convo ${convo.id}; user did not meet good subreddit activity threshold.`);
             }
-            return;
-        case DenialType.FlatRate:
+            return; 
+        } else if (dType === DenialType.FlatRate) {
             if (score[1] >= scoreCheck[1]) {
                 console.log(`Denied join request for convo ${convo.id} based on bad subreddit activity.`);
                 await denyUser(convo, context);
@@ -107,7 +107,8 @@ async function approveCheck (convo: ConversationData, context: Devvit.Context, s
                 console.log(`Approved join request for convo ${convo.id} based on good subreddit activity.`);
             }
             return;
-        case DenialType.Dynamic:
+        }
+        else if (dType === DenialType.Dynamic) {
             if (score[1] - score[0] >= scoreCheck[1]) {
                 console.log(`Denied join request for convo ${convo.id} based on dynamic scoring.`);
                 await denyUser(convo, context);
